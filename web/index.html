@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Export Lead CRM — Anti-Silence Workbench</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d4ed8' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Ccircle cx='12' cy='12' r='5'/%3E%3Cpath d='M12 12L18 6'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Synthetic Demo Top Ribbon (shown automatically when demo DB is active) -->
+  <div id="demo-banner" class="demo-banner hidden" role="status">
+    <span class="demo-pill">DEMO</span>
+    <span id="demo-banner-text">SYNTHETIC DEMO — Fictional buyers, SKUs &amp; quotes only</span>
+    <span id="demo-banner-zh" class="demo-sub"></span>
+  </div>
+
+  <!-- Top Navigation Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-logo" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.8" opacity="0.35"/>
+            <circle cx="12" cy="12" r="5.5" stroke="currentColor" stroke-width="1.8" opacity="0.65"/>
+            <path d="M12 12L18.5 6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="12" cy="12" r="2" fill="currentColor"/>
+          </svg>
+        </span>
+        <div>
+          <div class="brand-title">Export Lead CRM</div>
+          <div class="brand-sub" data-i18n="brandSub">Anti-Silence Inquiry Workbench</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Main Navigation">
+        <button class="nav-tab active" data-view="radar" data-i18n="navRadar">Silence Radar</button>
+        <button class="nav-tab" data-view="pipeline" data-i18n="navPipeline">Pipeline</button>
+        <button class="nav-tab" data-view="products" data-i18n="navProducts">Product Fact Sheets</button>
+        <button class="nav-tab" data-view="integrations" data-i18n="navIntegrations">Webhook &amp; CSV</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button id="btn-open-paste" class="btn btn-primary">
+          <span aria-hidden="true">+</span>
+          <span data-i18n="btnPasteInquiry">Paste Inquiry</span>
+        </button>
+        <button id="btn-lang-toggle" class="btn btn-ghost" title="Switch language">EN / 中文</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- VIEW 1: SILENCE RADAR -->
+    <section id="view-radar" class="view active">
+      <div class="section-header">
+        <div>
+          <h1 data-i18n="radarTitle">Silence Radar</h1>
+          <p class="muted" id="radar-subtitle"></p>
+        </div>
+        <div class="header-right">
+          <div class="search-wrap">
+            <input id="radar-search" type="search" class="input" data-i18n-placeholder="searchPlaceholder" placeholder="Search buyer, company, SKU, country..." />
+          </div>
+          <select id="radar-stage-filter" class="select">
+            <option value="" data-i18n="allStages">All Stages</option>
+          </select>
+          <button id="btn-toggle-all-leads" class="btn btn-secondary" data-i18n="showAllLeads">Show All</button>
+        </div>
+      </div>
+
+      <!-- 4 Silence Rescue KPI Cards -->
+      <div class="kpi-grid" id="kpi-grid">
+        <button class="kpi-card kpi-red" data-bucket="overdue_first_reply">
+          <div class="kpi-top">
+            <span class="dot dot-red"></span>
+            <span class="kpi-label" data-i18n="bucketOverdue">Overdue First Reply (&gt;12h)</span>
+          </div>
+          <div class="kpi-value" id="kpi-overdue">0</div>
+          <div class="kpi-hint" data-i18n="bucketOverdueHint">New leads waiting on first response</div>
+        </button>
+        <button class="kpi-card kpi-orange" data-bucket="day3_quote_check">
+          <div class="kpi-top">
+            <span class="dot dot-orange"></span>
+            <span class="kpi-label" data-i18n="bucketDay3">Day-3 Quote Check</span>
+          </div>
+          <div class="kpi-value" id="kpi-day3">0</div>
+          <div class="kpi-hint" data-i18n="bucketDay3Hint">Check spec fit, freight term, or target price</div>
+        </button>
+        <button class="kpi-card kpi-yellow" data-bucket="day7_value_followup">
+          <div class="kpi-top">
+            <span class="dot dot-yellow"></span>
+            <span class="kpi-label" data-i18n="bucketDay7">Day-7 Value Follow-up</span>
+          </div>
+          <div class="kpi-value" id="kpi-day7">0</div>
+          <div class="kpi-hint" data-i18n="bucketDay7Hint">Share production slot or sample option</div>
+        </button>
+        <button class="kpi-card kpi-gray" data-bucket="day14_keep_warm">
+          <div class="kpi-top">
+            <span class="dot dot-gray"></span>
+            <span class="kpi-label" data-i18n="bucketDay14">14+ Day Keep-Warm</span>
+          </div>
+          <div class="kpi-value" id="kpi-day14">0</div>
+          <div class="kpi-hint" data-i18n="bucketDay14Hint">Polite check if project moved quarters</div>
+        </button>
+      </div>
+
+      <!-- Active filter banner -->
+      <div id="filter-pill-bar" class="filter-bar hidden">
+        <span id="filter-pill-text"></span>
+        <button id="btn-clear-bucket" class="link-btn" data-i18n="clearFilter">Clear filter</button>
+      </div>
+
+      <!-- Lead Priority Queue -->
+      <div id="radar-list" class="lead-list"></div>
+    </section>
+
+    <!-- VIEW 2: PIPELINE KANBAN -->
+    <section id="view-pipeline" class="view">
+      <div class="section-header">
+        <div>
+          <h1 data-i18n="pipelineTitle">Export Sales Funnel</h1>
+          <p class="muted" data-i18n="pipelineSub">Click any inquiry to inspect timeline, missing specs, and grounded follow-up drafts.</p>
+        </div>
+      </div>
+      <div id="pipeline-board" class="pipeline-board"></div>
+    </section>
+
+    <!-- VIEW 3: PRODUCT FACT SHEETS -->
+    <section id="view-products" class="view">
+      <div class="section-header">
+        <div>
+          <h1 data-i18n="productsTitle">Product Fact Sheets</h1>
+          <p class="muted" data-i18n="productsSub">Grounds every follow-up draft in verified MOQ, lead times, incoterms, and certifications—zero hallucinations.</p>
+        </div>
+        <button id="btn-new-product" class="btn btn-primary" data-i18n="btnAddProduct">+ Add Product SKU</button>
+      </div>
+      <div id="products-grid" class="products-grid"></div>
+    </section>
+
+    <!-- VIEW 4: WEBHOOK & CSV INTEGRATIONS -->
+    <section id="view-integrations" class="view">
+      <div class="section-header">
+        <div>
+          <h1 data-i18n="integrationsTitle">Webhook &amp; Spreadsheet Sync</h1>
+          <p class="muted" data-i18n="integrationsSub">Connect your export website contact form in 60 seconds or wake up old Excel/CSV inquiry sheets.</p>
+        </div>
+      </div>
+
+      <div class="two-col-grid">
+        <div class="card">
+          <h2 data-i18n="webhookCardTitle">Website Form Webhook (Idempotent)</h2>
+          <p class="muted small" data-i18n="webhookCardDesc">POST inquiries to /api/webhook/inquiry with X-Webhook-Token. Duplicate email + content within 24h are safely deduplicated.</p>
+          <div class="field-row">
+            <label data-i18n="webhookTokenLabel">Active X-Webhook-Token</label>
+            <div class="copy-row">
+              <code id="webhook-token-val" class="code-chip">...</code>
+              <button id="btn-copy-token" class="btn btn-secondary btn-sm" data-i18n="btnCopy">Copy</button>
+            </div>
+          </div>
+          <label class="label-block" data-i18n="curlExampleLabel">1-Line cURL Test</label>
+          <pre id="webhook-curl-code" class="code-block"></pre>
+          <div class="card-actions">
+            <button id="btn-copy-curl" class="btn btn-secondary btn-sm" data-i18n="btnCopyCurl">Copy cURL</button>
+            <button id="btn-test-webhook" class="btn btn-primary btn-sm" data-i18n="btnTestWebhook">Send Test Inquiry</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="csvCardTitle">CSV Batch Import &amp; Export</h2>
+          <p class="muted small" data-i18n="csvCardDesc">Import existing export spreadsheets (supports both English &amp; Chinese headers) or export all leads with Silence Radar status.</p>
+          <div class="card-actions" style="margin-bottom: 14px;">
+            <a href="/api/export/csv?bom=1" class="btn btn-secondary btn-sm" download="export-leads.csv" data-i18n="btnExportCsv">Export CSV (Excel Ready)</a>
+            <label class="btn btn-secondary btn-sm file-label">
+              <span data-i18n="btnUploadCsv">Choose CSV File</span>
+              <input id="csv-file-input" type="file" accept=".csv,text/csv" hidden />
+            </label>
+          </div>
+          <textarea id="csv-paste-input" class="textarea" rows="6" data-i18n-placeholder="csvPlaceholder" placeholder="buyer_name,company,email,country,product_interest,quantity,incoterm,raw_inquiry&#10;Elena Rossi,Milano Outdoor Srl,elena@milano-outdoor.example.com,Italy,Aluminum Pergola 4x3m,10 sets,CIF,Need CIF Genoa quote before May"></textarea>
+          <div class="card-actions">
+            <button id="btn-import-csv" class="btn btn-primary btn-sm" data-i18n="btnImportCsv">Import CSV Leads</button>
+            <span id="csv-import-status" class="small muted"></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="senderSettingsTitle">Sender Signature &amp; AI Status</h2>
+          <div class="form-grid">
+            <label>
+              <span data-i18n="labelCompany">Your Company Name</span>
+              <input id="set-company" class="input" />
+            </label>
+            <label>
+              <span data-i18n="labelSenderName">Your Name</span>
+              <input id="set-sender" class="input" />
+            </label>
+            <label>
+              <span data-i18n="labelDefaultCurrency">Default Currency</span>
+              <input id="set-currency" class="input" value="USD" />
+            </label>
+            <label>
+              <span data-i18n="labelAiEngine">Optional BYOK AI Engine</span>
+              <div id="ai-status-box" class="status-pill">Checking...</div>
+            </label>
+          </div>
+          <div class="card-actions">
+            <button id="btn-save-settings" class="btn btn-primary btn-sm" data-i18n="btnSaveSettings">Save Signature</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- LEAD DETAIL SLIDE-OVER DRAWER -->
+  <div id="drawer-backdrop" class="backdrop hidden"></div>
+  <aside id="lead-drawer" class="drawer hidden" aria-label="Lead Workspace">
+    <div class="drawer-header">
+      <div class="drawer-title-group">
+        <div class="drawer-title-row">
+          <h2 id="drawer-buyer-name">Buyer Name</h2>
+          <span id="drawer-bucket-badge" class="badge"></span>
+          <span id="drawer-clock-badge" class="clock-pill"></span>
+        </div>
+        <div id="drawer-subtitle" class="muted small"></div>
+      </div>
+      <div class="drawer-header-actions">
+        <select id="drawer-stage-select" class="select select-sm"></select>
+        <button id="btn-close-drawer" class="icon-btn" aria-label="Close">&times;</button>
+      </div>
+    </div>
+
+    <!-- Compact Deal Facts Strip -->
+    <div class="drawer-strip">
+      <div class="strip-item">
+        <span class="strip-label" data-i18n="labelProductSku">Product Fact Sheet</span>
+        <select id="drawer-sku-select" class="select select-xs"></select>
+      </div>
+      <div class="strip-item">
+        <span class="strip-label" data-i18n="labelQty">Quantity</span>
+        <strong id="drawer-qty">-</strong>
+      </div>
+      <div class="strip-item">
+        <span class="strip-label" data-i18n="labelTermPort">Term / Port</span>
+        <strong id="drawer-term-port">-</strong>
+      </div>
+      <div class="strip-item">
+        <span class="strip-label" data-i18n="labelQuote">Quote</span>
+        <strong id="drawer-quote">-</strong>
+      </div>
+      <div class="strip-item">
+        <span class="strip-label" data-i18n="labelContact">Contact</span>
+        <span id="drawer-contact" class="small"></span>
+      </div>
+    </div>
+
+    <!-- Missing Specs Alert Strip -->
+    <div id="drawer-missing-bar" class="missing-bar hidden">
+      <strong data-i18n="missingSpecsTitle">Missing Specs Before Quoting:</strong>
+      <div id="drawer-missing-pills" class="pill-wrap"></div>
+    </div>
+
+    <!-- Two-Column Workspace: Left = Grounded Drafter, Right = Timeline & Quick Log -->
+    <div class="drawer-body">
+      <div class="drawer-col drafter-col">
+        <div class="col-head">
+          <h3 data-i18n="drafterTitle">Zero-Hallucination Follow-up Drafter</h3>
+          <span id="draft-engine-badge" class="engine-badge">offline-grounded</span>
+        </div>
+
+        <div class="drafter-controls">
+          <div class="segmented" id="draft-channel-group">
+            <button class="seg-btn active" data-channel="email">Email</button>
+            <button class="seg-btn" data-channel="whatsapp">WhatsApp</button>
+          </div>
+          <div class="segmented" id="draft-lang-group">
+            <button class="seg-btn active" data-lang="en">EN</button>
+            <button class="seg-btn" data-lang="es">ES</button>
+            <button class="seg-btn" data-lang="zh">中文</button>
+          </div>
+          <label class="checkbox-inline" id="draft-ai-wrap" title="Optional BYOK OpenAI-compatible API">
+            <input type="checkbox" id="draft-use-ai" />
+            <span>AI</span>
+          </label>
+          <button id="btn-regenerate-draft" class="btn btn-secondary btn-xs" data-i18n="btnRegenerate">Regenerate</button>
+        </div>
+
+        <div id="draft-subject-wrap" class="draft-field">
+          <label data-i18n="labelSubject">Subject</label>
+          <input id="draft-subject" class="input" />
+        </div>
+        <div class="draft-field">
+          <label data-i18n="labelDraftBody">Draft Message (Human review before sending)</label>
+          <textarea id="draft-body" class="textarea draft-textarea" rows="8"></textarea>
+        </div>
+
+        <!-- Grounding & Guardrails Box -->
+        <div class="guardrail-box">
+          <div id="draft-warnings-wrap" class="guardrail-section warning-tint hidden">
+            <div class="guardrail-title" data-i18n="humanCheckTitle">Human Review Checkpoints</div>
+            <ul id="draft-warnings-list" class="warning-list"></ul>
+          </div>
+          <div class="guardrail-section">
+            <div class="guardrail-title" data-i18n="groundedFactsTitle">Grounded Product Facts</div>
+            <ul id="draft-grounded-list" class="fact-list"></ul>
+          </div>
+        </div>
+
+        <div class="drafter-footer">
+          <button id="btn-copy-draft" class="btn btn-secondary" data-i18n="btnCopyDraft">Copy Draft</button>
+          <button id="btn-mark-followed" class="btn btn-primary" data-i18n="btnMarkFollowed">Mark Followed Up (+3d)</button>
+        </div>
+      </div>
+
+      <div class="drawer-col timeline-col">
+        <div class="col-head">
+          <h3 data-i18n="quickLogTitle">3-Second Quick Log</h3>
+        </div>
+        <form id="quick-log-form" class="quick-log-card">
+          <div class="quick-log-row">
+            <select id="log-event-type" class="select select-sm">
+              <option value="note" data-i18n="evNote">Note</option>
+              <option value="quote_sent" data-i18n="evQuote">Quote Sent</option>
+              <option value="outbound_email" data-i18n="evOutEmail">Email Sent</option>
+              <option value="outbound_whatsapp" data-i18n="evOutWa">WhatsApp Sent</option>
+              <option value="inbound_reply" data-i18n="evInbound">Buyer Replied</option>
+              <option value="sample_sent" data-i18n="evSample">Sample Sent</option>
+            </select>
+            <input id="log-quote-amount" type="number" step="any" class="input input-sm" data-i18n-placeholder="quoteAmtPlaceholder" placeholder="Quote amt (opt)" />
+            <input id="log-quote-currency" class="input input-xs" value="USD" maxlength="6" />
+          </div>
+          <input id="log-summary" class="input" required data-i18n-placeholder="logSummaryPlaceholder" placeholder="e.g., Buyer asked for CIF Rotterdam breakdown & 20GP qty..." />
+          <div class="quick-log-bottom">
+            <div class="remind-chips" id="remind-chips">
+              <span class="small muted" data-i18n="labelNextRemind">Remind:</span>
+              <button type="button" class="chip" data-days="1">+1d</button>
+              <button type="button" class="chip active" data-days="3">+3d</button>
+              <button type="button" class="chip" data-days="7">+7d</button>
+              <button type="button" class="chip" data-days="0" data-i18n="chipNone">None</button>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm" data-i18n="btnSaveLog">Save Log</button>
+          </div>
+        </form>
+
+        <details class="raw-inquiry-box" open>
+          <summary data-i18n="rawInquiryTitle">Original Inquiry</summary>
+          <pre id="drawer-raw-inquiry" class="raw-text"></pre>
+        </details>
+
+        <div class="col-head" style="margin-top: 14px;">
+          <h3 data-i18n="timelineTitle">Timeline</h3>
+          <span id="timeline-count" class="small muted"></span>
+        </div>
+        <div id="drawer-timeline" class="timeline-list"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- PASTE-TO-LEAD MODAL -->
+  <div id="modal-backdrop" class="backdrop hidden"></div>
+  <div id="paste-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="paste-modal-title">
+    <div class="modal-header">
+      <h2 id="paste-modal-title" data-i18n="pasteModalTitle">Paste-to-Lead Inquiry Parser</h2>
+      <button id="btn-close-paste" class="icon-btn" aria-label="Close">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="paste-input-head">
+        <label data-i18n="pasteRawLabel">Paste raw email, WhatsApp thread, or web form inquiry</label>
+        <button type="button" id="btn-load-sample-paste" class="link-btn" data-i18n="btnLoadSample">Fill sample inquiry</button>
+      </div>
+      <textarea id="paste-raw-text" class="textarea" rows="5" data-i18n-placeholder="pastePlaceholder" placeholder="Paste unstructured buyer message here..."></textarea>
+      <div class="paste-action-row">
+        <button type="button" id="btn-run-parse" class="btn btn-secondary btn-sm" data-i18n="btnParseNow">Extract Fields &amp; Missing Specs</button>
+        <span id="paste-missing-summary" class="small"></span>
+      </div>
+
+      <form id="paste-lead-form" class="form-grid" style="margin-top: 12px;">
+        <label><span data-i18n="fBuyerName">Buyer Name *</span><input name="buyer_name" class="input" required /></label>
+        <label><span data-i18n="fCompany">Company</span><input name="company" class="input" /></label>
+        <label><span data-i18n="fEmail">Email</span><input name="email" type="email" class="input" /></label>
+        <label><span data-i18n="fWhatsapp">WhatsApp / Phone</span><input name="whatsapp" class="input" /></label>
+        <label><span data-i18n="fCountry">Country</span><input name="country" class="input" /></label>
+        <label><span data-i18n="fTimezone">Timezone</span><input name="timezone" class="input" value="UTC" /></label>
+        <label>
+          <span data-i18n="fProductSku">Matched Product SKU</span>
+          <select name="product_sku" id="paste-sku-select" class="select"></select>
+        </label>
+        <label><span data-i18n="fProductInterest">Product Interest</span><input name="product_interest" class="input" /></label>
+        <label><span data-i18n="fQuantity">Quantity</span><input name="quantity" class="input" /></label>
+        <label><span data-i18n="fIncoterm">Incoterm</span><input name="incoterm" class="input" placeholder="EXW / FOB / CIF / DDP" /></label>
+        <label><span data-i18n="fDestPort">Destination Port</span><input name="destination_port" class="input" /></label>
+        <label><span data-i18n="fTargetDelivery">Target Delivery</span><input name="target_delivery" class="input" /></label>
+        <label class="span-2"><span data-i18n="fSpecs">Extracted Specs / Certs</span><input name="specs_summary" class="input" /></label>
+      </form>
+      <div id="paste-missing-pills" class="pill-wrap" style="margin-top: 10px;"></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" id="btn-cancel-paste" class="btn btn-ghost" data-i18n="btnCancel">Cancel</button>
+      <button type="button" id="btn-save-paste" class="btn btn-primary" data-i18n="btnSaveAndDraft">Save Lead &amp; Open Drafter</button>
+    </div>
+  </div>
+
+  <!-- PRODUCT FACT SHEET MODAL -->
+  <div id="product-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <h2 id="product-modal-title" data-i18n="productModalTitle">Edit Product Fact Sheet</h2>
+      <button id="btn-close-product" class="icon-btn" aria-label="Close">&times;</button>
+    </div>
+    <div class="modal-body">
+      <form id="product-form" class="form-grid">
+        <label><span>SKU *</span><input name="sku" class="input" required placeholder="ALU-PERG-400" /></label>
+        <label><span data-i18n="pName">Product Name *</span><input name="name" class="input" required /></label>
+        <label><span data-i18n="pCategory">Category</span><input name="category" class="input" /></label>
+        <label><span data-i18n="pMoq">MOQ *</span><input name="moq" class="input" placeholder="50 pcs" /></label>
+        <label><span data-i18n="pLeadTime">Bulk Lead Time *</span><input name="lead_time_days" class="input" placeholder="15-20 days" /></label>
+        <label><span data-i18n="pSampleTime">Sample Lead Time</span><input name="sample_lead_time_days" class="input" placeholder="5-7 days" /></label>
+        <label><span data-i18n="pIncoterms">Supported Incoterms</span><input name="incoterms_supported" class="input" value="EXW, FOB, CIF, DDP" /></label>
+        <label><span data-i18n="pCerts">Certifications</span><input name="certifications" class="input" placeholder="CE, RoHS, ISO 9001" /></label>
+        <label class="span-2"><span data-i18n="pSpecs">Key Verified Specs</span><textarea name="key_specs" class="textarea" rows="2"></textarea></label>
+        <label class="span-2"><span data-i18n="pNotes">Internal Notes (price confirmation reminders)</span><input name="notes" class="input" /></label>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button type="button" id="btn-cancel-product" class="btn btn-ghost" data-i18n="btnCancel">Cancel</button>
+      <button type="button" id="btn-save-product" class="btn btn-primary" data-i18n="btnSaveProduct">Save Fact Sheet</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
